@@ -194,8 +194,9 @@ curl -sN $URL/gradio_api/call/enhance/$ID
   memory, so combine with `low`).
 - **`low` or `minimum` is slow**: your PCIe link is the bottleneck; try `balanced`.
 - **Logs**: `logs/api/start.js/latest` (Pinokio's terminal shows the same).
-- **Free the disk space of the model**: after **Reset**, run `hf cache delete` in Pinokio's terminal and
-  select `kandinskylab/Kandinsky-ImageSR-2.0`. Reset alone keeps it, since other apps can share the cache.
+- **Free the disk space of the model**: after **Reset**, run
+  `hf cache rm model/kandinskylab/Kandinsky-ImageSR-2.0` in Pinokio's terminal. Reset alone
+  keeps it, since other apps can share the cache.
 - **Two copies of the model (~18 GB)**: launcher versions before the fix of 2026-12-01 followed
   the model repo's main branch, which moved to a different bf16 build on 2026-11-28, so an
   Install or Update after that date downloaded it as well. This app only uses revision
