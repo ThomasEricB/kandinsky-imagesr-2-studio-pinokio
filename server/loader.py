@@ -289,12 +289,14 @@ def load(settings: Settings | None = None) -> tuple[object, LoadReport]:
     notes: list[str] = []
 
     device = pick_device(settings.device)
-    device_label = describe_device(device)
     profile = settings.profile if settings.profile != "auto" else auto_profile(device)
     if profile not in PROFILES:
         raise ValueError(f"unknown ISR_PROFILE {profile!r}; use one of auto, {', '.join(PROFILES)}")
+    if profile == "cpu":  # the "CPU only" menu entry: run there even when a GPU was found
+        device = torch.device("cpu")
     if device.type == "cpu":
         profile = "cpu"
+    device_label = describe_device(device)
     recipe = dict(PROFILES[profile])
     if settings.quant != "auto":
         recipe["quant"] = settings.quant
