@@ -91,6 +91,45 @@ def uv(*args: str) -> None:
     subprocess.run(command, check=True)
 
 
+def torch_imports() -> bool:
+    return subprocess.run([sys.executable, "-c", "import torch"], capture_output=True).returncode == 0
+
+
+# torch's pure-Python dependencies (from its METADATA). PyTorch's index mirrors them, and with
+# --index-url uv would take them from there; installing them from PyPI first leaves that index
+# to supply only torch and its CUDA/Triton wheels.
+PYPI_DEPENDENCIES = ["filelock", "typing-extensions>=4.10.0", "setuptools>=77.0.3", "sympy>=1.13.3",
+                     "networkx>=2.5.1", "jinja2", "fsspec>=0.8.5"]
+
+
+def install_torch(version: str, index: str | None) -> None:
+    """Install torch; if that fails or leaves a torch that can't import, reinstall it from fresh downloads.
+
+    A bad wheel ("The wheel is invalid: Invalid Wheel-Version in `WHEEL` file: None", seen on
+    Windows for the jinja2 that PyTorch's index mirrors) fails the install halfway. The
+    half-installed torch is then recorded as installed, so a plain retry skips it and
+    `import torch` keeps failing.
+    """
+    requirement = [f"torch=={version}", *(["--index-url", index] if index else [])]
+    try:
+        if index:
+            uv(*PYPI_DEPENDENCIES)
+        uv(*requirement)
+        if torch_imports():
+            return
+        print("torch was installed but does not import.", flush=True)
+    except subprocess.CalledProcessError:
+        print("Installing torch failed.", flush=True)
+    print("Retrying with fresh downloads and a clean reinstall of torch and its dependencies.", flush=True)
+    if index:
+        uv(*PYPI_DEPENDENCIES, "--refresh", "--reinstall")
+        uv(*requirement, "--refresh", "--reinstall-package", "torch")
+    else:
+        uv(*requirement, "--refresh", "--reinstall")
+    if not torch_imports():
+        sys.exit("Error: torch still does not import after a clean reinstall. Run Reset, then Install.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--gpu", default="none", help="Pinokio's {{gpu}} value")
@@ -98,7 +137,7 @@ def main() -> None:
 
     version, index, reason = choose(args.gpu.lower())
     print(f"PyTorch choice: torch=={version} from {index or 'PyPI'} ({reason})", flush=True)
-    uv(f"torch=={version}", *(["--index-url", index] if index else []))
+    install_torch(version, index)
     try:  # only the "balanced" (int8) profile needs torchao; the others work without it
         uv("torchao")
     except subprocess.CalledProcessError:
