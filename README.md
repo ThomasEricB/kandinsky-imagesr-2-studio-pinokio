@@ -196,6 +196,12 @@ curl -sN $URL/gradio_api/call/enhance/$ID
 - **Logs**: `logs/api/start.js/latest` (Pinokio's terminal shows the same).
 - **Free the disk space of the model**: after **Reset**, run `hf cache delete` in Pinokio's terminal and
   select `kandinskylab/Kandinsky-ImageSR-2.0`. Reset alone keeps it, since other apps can share the cache.
+- **Two copies of the model (~18 GB)**: launcher versions before the fix of 2026-12-01 followed
+  the model repo's main branch, which moved to a different bf16 build on 2026-11-28, so an
+  Install or Update after that date downloaded it as well. This app only uses revision
+  `7d5b5ed7`. Run `hf cache ls --revisions` in Pinokio's terminal, then
+  `hf cache rm <revision>` for the other `Kandinsky-ImageSR-2.0` revision. Don't use
+  `hf cache prune` here: it can delete `7d5b5ed7`, the copy this app needs.
 
 ## How it works
 
@@ -204,7 +210,13 @@ the PyTorch build that `server/install_torch.py` chooses, then the Space's requi
 then downloads the weights. `start.js` runs `server/serve.py`. That script imports the Space's
 `app.py` unchanged, loads the pipeline through `server/loader.py` (device, profile,
 modulation tables, int8, block streaming), and serves the Space's UI next to the Batch and
-System tabs. No file of the Space is modified, so **Update** can simply `git pull` it.
+System tabs. No file of the Space is modified.
+
+Both upstream repos are pinned: the Space to commit `3fd9a2f` (`install.js`, `update.js`
+and `start.js` check it out) and the weights to revision `7d5b5ed7` (`install.js` and
+`MODEL_REVISION` in `server/loader.py`). On 2026-11-28 KandinskyLab replaced both with a new
+bf16 build and a different `app.py` that `serve.py` can't embed, so **Update** no longer
+follows their main branches; a launcher update moves the pins once the launcher supports them.
 
 ## Credits and licenses
 

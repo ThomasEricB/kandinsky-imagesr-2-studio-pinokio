@@ -1,6 +1,14 @@
 module.exports = {
   daemon: true,
   run: [
+    // Undo a git pull of the Space's main branch by an older update.js; a no-op otherwise.
+    {
+      method: "shell.run",
+      params: {
+        path: "app",
+        message: "git -c advice.detachedHead=false checkout --force --quiet 3fd9a2f02d9d8ffaf2deb33cfb80e667d02a9332"
+      }
+    },
     {
       method: "shell.run",
       params: {

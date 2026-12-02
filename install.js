@@ -21,6 +21,15 @@ module.exports = {
         ]
       }
     },
+    // Pin the Space to the commit server/serve.py is built on. Its later commits replace app.py
+    // with a different app that serve.py can't embed. --force also undoes stray changes in app/.
+    {
+      method: "shell.run",
+      params: {
+        path: "app",
+        message: "git -c advice.detachedHead=false checkout --force --quiet 3fd9a2f02d9d8ffaf2deb33cfb80e667d02a9332"
+      }
+    },
     // Create the venv on Python 3.12, the version the Space runs on.
     {
       method: "shell.run",
@@ -58,6 +67,9 @@ module.exports = {
       method: "hf.download",
       params: {
         _: ["kandinskylab/Kandinsky-ImageSR-2.0"],
+        // The weights server/loader.py loads (MODEL_REVISION). Later revisions are a different
+        // bf16 build that this Space's pipeline can't load, and another ~8 GB download.
+        revision: "7d5b5ed7def0b45b98f398c0b295a6b1658863db",
         exclude: "assets/*"
       }
     },

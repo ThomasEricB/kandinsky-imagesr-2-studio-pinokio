@@ -42,6 +42,10 @@ logging.getLogger("torch.utils._pytree").setLevel(logging.ERROR)
 logging.getLogger("diffusers.quantizers.torchao.torchao_quantizer").setLevel(logging.ERROR)
 
 REPO_ID = "kandinskylab/Kandinsky-ImageSR-2.0"
+# The weights this Space commit's pipeline loads. On 2026-11-28 the model repo's main branch
+# moved to a bf16 build with a different transformer, so main is never followed; install.js
+# downloads this same revision.
+MODEL_REVISION = "7d5b5ed7def0b45b98f398c0b295a6b1658863db"
 # Optional cap on the result's longest side, chosen in the UI (0 = none, the default). The
 # Space caps at 8192 px. Here the only real cost is memory: the pipeline blends its tiles into
 # an fp32 image on the compute device, 16 bytes per output pixel (1 GiB at 8192 x 8192).
@@ -206,10 +210,11 @@ def _from_pretrained(dtype: torch.dtype):
     from kandinsky_image_sr import KandinskyImageSRPipeline
 
     try:  # install.js already put the weights in the shared HF cache; don't touch the network
-        return KandinskyImageSRPipeline.from_pretrained(REPO_ID, dtype=dtype, local_files_only=True)
-    except OSError:
+        return KandinskyImageSRPipeline.from_pretrained(
+            REPO_ID, revision=MODEL_REVISION, dtype=dtype, local_files_only=True)
+    except (OSError, ValueError):  # diffusers raises ValueError when only another revision is cached
         print(f"{REPO_ID} is not in the Hugging Face cache yet: downloading (~10.4 GB).", flush=True)
-        return KandinskyImageSRPipeline.from_pretrained(REPO_ID, dtype=dtype)
+        return KandinskyImageSRPipeline.from_pretrained(REPO_ID, revision=MODEL_REVISION, dtype=dtype)
 
 
 def bake_modulation(pipe, device: torch.device, compute_dtype: torch.dtype) -> float:
